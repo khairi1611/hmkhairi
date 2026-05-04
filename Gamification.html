@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Chronicles of Grammaria: The Ancient Forest</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #0a0f0d;
+            color: #e2e8f0;
+        }
+        h1, h2 {
+            font-family: 'Cinzel', serif;
+        }
+        .adventure-card {
+            background: rgba(20, 30, 25, 0.95);
+            border: 2px solid #3a4a3e;
+            box-shadow: 0 0 20px rgba(0, 255, 100, 0.1);
+        }
+        .hp-heart {
+            color: #ef4444;
+            filter: drop-shadow(0 0 5px rgba(239, 68, 68, 0.5));
+        }
+        .btn-choice {
+            transition: all 0.2s;
+            background: #1e293b;
+            border: 1px solid #334155;
+        }
+        .btn-choice:hover {
+            background: #334155;
+            border-color: #10b981;
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex items-center justify-center p-4">
+
+    <div id="game-container" class="w-full max-w-2xl adventure-card rounded-2xl p-6 md:p-10 relative overflow-hidden">
+        <!-- Decoration -->
+        <div class="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-green-900 via-emerald-500 to-green-900"></div>
+
+        <!-- Header: Stats -->
+        <div id="stats-bar" class="hidden flex justify-between items-center mb-8">
+            <div class="flex items-center gap-2">
+                <span class="text-sm uppercase tracking-widest text-emerald-500 font-bold">HP:</span>
+                <div id="hp-display" class="flex gap-1 text-xl">
+                    <!-- Hearts will be injected here -->
+                </div>
+            </div>
+            <div class="text-right">
+                <span class="text-sm uppercase tracking-widest text-emerald-500 font-bold">Markah:</span>
+                <div id="score-display" class="text-2xl font-bold text-white">0</div>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div id="content">
+            <!-- Initial Start Screen -->
+            <div id="start-screen" class="text-center space-y-6">
+                <div class="mb-6">
+                    <span class="inline-block p-3 rounded-full bg-emerald-900/30 text-emerald-400 mb-4">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+                    </span>
+                    <h1 class="text-3xl md:text-4xl font-bold text-emerald-500 tracking-wider">THE CHRONICLES OF GRAMMARIA</h1>
+                    <p class="text-emerald-200/70 italic mt-2">The Ancient Forest Adventure</p>
+                </div>
+                
+                <p class="text-lg leading-relaxed text-gray-300">
+                    Selamat datang, Pengembara. Anda kini berada di pinggir <strong>Hutan Purba Grammaria</strong>. 
+                    Hanya mereka yang menguasai seni bahasa yang mampu melepasi rintangan di dalam hutan ini untuk mencari 
+                    <em>The Golden Pen of Wisdom</em>.
+                </p>
+
+                <div class="bg-emerald-900/10 border border-emerald-900/30 p-4 rounded-lg text-sm text-left space-y-2">
+                    <p><strong>Mekanik Permainan:</strong></p>
+                    <ul class="list-disc ml-5 text-gray-400">
+                        <li>Anda bermula dengan <strong>3 Nyawa</strong>.</li>
+                        <li>Setiap jawapan betul memberi anda <strong>+10 Markah</strong>.</li>
+                        <li>Jawapan yang salah akan menolak <strong>1 Nyawa</strong>.</li>
+                        <li>Jangan biarkan nyawa anda menjadi 0!</li>
+                    </ul>
+                </div>
+
+                <button onclick="startGame()" class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg shadow-emerald-900/20 transition-all uppercase tracking-widest">
+                    Mulakan Pengembaraan
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div id="feedback-modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50">
+        <div class="bg-slate-900 border-2 border-red-900/50 max-w-md w-full p-8 rounded-2xl text-center space-y-4">
+            <div id="feedback-icon" class="text-red-500 text-5xl">⚠️</div>
+            <h2 id="feedback-title" class="text-2xl font-bold">OH TIDAK!</h2>
+            <p id="feedback-text" class="text-gray-300 leading-relaxed"></p>
+            <button onclick="closeFeedback()" class="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-lg font-bold">Teruskan</button>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let hp = 3;
+        let score = 0;
+        let currentStep = 0;
+
+        const questions = [
+            {
+                narrative: "Anda berjalan meredah semak samun yang tebal. Tiba-tiba, seekor Harimau Penjaga muncul! Dia hanya akan melepaskan anda jika anda melengkapkan ayat ini dengan 'Subject-Verb Agreement' yang betul.",
+                question: "The tiger _______ through the bushes every night.",
+                options: ["prowl", "prowls", "prowling"],
+                correct: 1,
+                explanation: "Sebab 'The tiger' adalah subjek tunggal (singular), kata kerja (verb) perlu ditambah 's' atau 'es' (prowls)."
+            },
+            {
+                narrative: "Selepas melepasi harimau tadi, anda menemui satu papan tanda kayu lama. Sebahagian tulisannya telah pudar. Anda perlu menggunakan 'Pronoun' yang tepat untuk membacanya.",
+                question: "Sarah is a great explorer. _______ has found many treasures in this forest.",
+                options: ["He", "She", "It"],
+                correct: 1,
+                explanation: "Sebab 'Sarah' adalah seorang perempuan, kita menggunakan 'She' sebagai kata ganti nama."
+            },
+            {
+                narrative: "Anda tiba di sebatang sungai yang deras. Seekor burung purba sedang terbang di atas anda. Untuk menyeberangi jambatan ghaib, lengkapkan ayat 'Present Continuous' ini.",
+                question: "Look! The giant birds _______ over the river right now.",
+                options: ["is flying", "are flying", "flies"],
+                correct: 1,
+                explanation: "Sebab 'The giant birds' adalah jamak (plural), kita gunakan 'are' + verb-ing."
+            },
+            {
+                narrative: "Di seberang sungai, anda menemui sebuah gua rahsia. Di dinding gua, tertulis sejarah pengembara terdahulu dalam 'Past Tense'.",
+                question: "Yesterday, the brave explorers _______ a hidden path to the temple.",
+                options: ["discover", "discovered", "discovering"],
+                correct: 1,
+                explanation: "Perkataan 'Yesterday' menunjukkan waktu lampau (past), jadi kita perlu menggunakan 'discovered' (past tense)."
+            },
+            {
+                narrative: "Pintu kuil purba kini di hadapan mata! Terdapat satu lubang kunci yang memerlukan 'Article' yang betul untuk dibuka.",
+                question: "You need _______ ancient key to open this massive door.",
+                options: ["a", "an", "the"],
+                correct: 1,
+                explanation: "Perkataan 'ancient' bermula dengan bunyi vokal (a, e, i, o, u), jadi kita gunakan 'an'."
+            }
+        ];
+
+        function updateStats() {
+            const hpDisplay = document.getElementById('hp-display');
+            hpDisplay.innerHTML = '';
+            for (let i = 0; i < 3; i++) {
+                const heart = document.createElement('span');
+                heart.innerHTML = i < hp ? '❤️' : '🖤';
+                heart.className = i < hp ? 'hp-heart' : 'opacity-30';
+                hpDisplay.appendChild(heart);
+            }
+            document.getElementById('score-display').innerText = score;
+        }
+
+        function startGame() {
+            document.getElementById('start-screen').classList.add('hidden');
+            document.getElementById('stats-bar').classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            if (currentStep >= questions.length) {
+                showVictory();
+                return;
+            }
+
+            const q = questions[currentStep];
+            updateStats();
+
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <div class="space-y-6 animate-in fade-in duration-700">
+                    <div class="p-4 bg-emerald-950/20 border-l-4 border-emerald-500 text-gray-200 italic mb-6">
+                        "${q.narrative}"
+                    </div>
+                    
+                    <div class="bg-slate-900/50 p-6 rounded-xl border border-slate-800">
+                        <h2 class="text-xl font-bold text-white mb-4">SOALAN ${currentStep + 1}:</h2>
+                        <p class="text-xl text-emerald-400 mb-6 font-semibold">"${q.question}"</p>
+                        
+                        <div class="grid grid-cols-1 gap-3">
+                            ${q.options.map((opt, idx) => `
+                                <button onclick="checkAnswer(${idx})" class="btn-choice w-full py-4 px-6 rounded-xl text-left flex items-center justify-between group">
+                                    <span>${opt}</span>
+                                    <span class="opacity-0 group-hover:opacity-100 text-emerald-500">→</span>
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function checkAnswer(choiceIdx) {
+            const q = questions[currentStep];
+            if (choiceIdx === q.correct) {
+                score += 10;
+                currentStep++;
+                renderQuestion();
+            } else {
+                hp--;
+                updateStats();
+                showFeedback(q.explanation);
+                if (hp <= 0) {
+                    showGameOver();
+                }
+            }
+        }
+
+        function showFeedback(text) {
+            document.getElementById('feedback-text').innerText = text;
+            document.getElementById('feedback-modal').classList.remove('hidden');
+            document.getElementById('feedback-modal').classList.add('flex');
+        }
+
+        function closeFeedback() {
+            document.getElementById('feedback-modal').classList.add('hidden');
+            document.getElementById('feedback-modal').classList.remove('flex');
+        }
+
+        function showGameOver() {
+            const content = document.getElementById('content');
+            document.getElementById('stats-bar').classList.add('hidden');
+            content.innerHTML = `
+                <div class="text-center space-y-6 py-10 animate-bounce-in">
+                    <div class="text-7xl mb-4">💀</div>
+                    <h1 class="text-4xl font-bold text-red-500">GAME OVER</h1>
+                    <p class="text-gray-300">
+                        Anda rebah di tengah hutan... Kegelapan menyelubungi penglihatan anda. 
+                        Tatabahasa anda tidak cukup kuat untuk menghadapi cabaran purba ini.
+                    </p>
+                    <div class="p-4 bg-red-900/20 rounded-lg">
+                        Markah Akhir: <span class="text-2xl font-bold text-white">${score}</span>
+                    </div>
+                    <button onclick="location.reload()" class="w-full py-4 bg-red-600 hover:bg-red-500 text-white font-bold rounded-xl">Cuba Lagi</button>
+                </div>
+            `;
+        }
+
+        function showVictory() {
+            const content = document.getElementById('content');
+            document.getElementById('stats-bar').classList.add('hidden');
+            content.innerHTML = `
+                <div class="text-center space-y-6 py-10">
+                    <div class="text-7xl mb-4">🏆</div>
+                    <h1 class="text-4xl font-bold text-yellow-500">VICTORY!</h1>
+                    <p class="text-gray-300">
+                        Cahaya keemasan terpancar dari dalam kuil! Anda telah menemui <strong>The Golden Pen of Wisdom</strong>. 
+                        Setiap cabaran tatabahasa berjaya anda harungi dengan bijaksana. 
+                        Hutan ini kini tunduk kepada kebijaksanaan anda!
+                    </p>
+                    <div class="p-6 bg-yellow-900/20 border border-yellow-500/30 rounded-xl">
+                        <p class="text-yellow-500 uppercase tracking-widest text-sm mb-1">Pencapaian Agung</p>
+                        <p class="text-gray-400">Markah Keseluruhan:</p>
+                        <span class="text-5xl font-bold text-white">${score}</span>
+                    </div>
+                    <button onclick="location.reload()" class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl">Main Semula</button>
+                </div>
+            `;
+        }
+    </script>
+</body>
+</html>
